@@ -161,6 +161,44 @@ project.godot          Godot 工程
 
 ---
 
+## 版本控制
+
+本项目是一个 git 仓库（分支 `main`）。
+
+```bash
+git status          # 看改了什么
+git add -A && git commit -m "说明"
+git log --oneline   # 看历史
+```
+
+### 哪些文件进版本库
+
+| 文件 | 是否提交 | 原因 |
+|---|---|---|
+| `levels.json` | ✅ | 关卡数据的**唯一真源** |
+| `game/*.mjs`、`*.gd`、`*.tscn` | ✅ | 源码 |
+| `TURN.html` | ✅ | **交付物**，必须开箱即用 |
+| `levels.js` | ❌ | 从 `levels.json` 生成 |
+| `shots/*.png` | ❌ | 测试渲染产物 |
+
+`levels.js` 和 `shots/` 是可确定性再生的，所以不纳入。这不是省略——
+任何一次 fresh clone 后跑 `node build_single.mjs`，都会**自动补齐 `levels.js`**
+（脚本会检测并调用 `build_levels.mjs`），然后重建 `TURN.html`。
+
+已验证：从 clone 重建出的 `TURN.html` 与仓库内版本 **MD5 完全一致**。
+
+### 常用命令
+
+```bash
+node build_single.mjs   # 改完源码后重新打包 TURN.html（会按需生成 levels.js）
+node serve.mjs          # 开发模式，改动即时生效，无需构建
+```
+
+> 开发时用 `serve.mjs` 最快，不用每次打包；只在要交付或验证单文件时跑
+> `build_single.mjs`。
+
+---
+
 ## 验证
 
 ```bash
