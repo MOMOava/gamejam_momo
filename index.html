@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TURN — 房间绕着你转</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: radial-gradient(circle at 50% 0%, #14202f 0%, #070a10 60%);
+    color: #e8eef8;
+    font-family: system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+    overscroll-behavior: none;
+  }
+  #wrap {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 14px; padding: 20px 16px;
+  }
+  #stage {
+    position: relative;
+    filter: drop-shadow(0 24px 60px rgba(0, 0, 0, 0.65));
+  }
+  canvas {
+    display: block; border-radius: 14px;
+    border: 1px solid #223046;
+    background: #0a0d14;
+    max-width: 100%;
+  }
+  #bar {
+    display: flex; gap: 8px; align-items: center;
+    flex-wrap: wrap; justify-content: center;
+    max-width: 960px;
+  }
+  button {
+    background: #17212f; color: #cfd8e8;
+    border: 1px solid #2b3a52; border-radius: 8px;
+    padding: 8px 14px; font-size: 13px; font-family: inherit;
+    cursor: pointer; transition: background .12s, border-color .12s, transform .06s;
+  }
+  button:hover { background: #1e2a3c; border-color: #3f5b80; }
+  button:active { transform: translateY(1px); }
+  button:focus-visible { outline: 2px solid #58c4ff; outline-offset: 2px; }
+  .k {
+    display: inline-block; background: #17212f; border: 1px solid #2b3a52;
+    border-radius: 5px; padding: 2px 7px; font-size: 12px;
+    font-family: ui-monospace, Consolas, monospace; color: #9fb0c8;
+  }
+  #legend { font-size: 12.5px; color: #7d8ea8; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  #status { height: 16px; font-size: 12.5px; color: #58c4ff; }
+  #err {
+    max-width: 640px; padding: 14px 16px; border-radius: 10px;
+    background: #2a1418; border: 1px solid #5c2530; color: #ffb3bf;
+    font-size: 13px; line-height: 1.6; display: none;
+  }
+  #err code { background: #1a0d10; padding: 1px 5px; border-radius: 4px; color: #ffd76e; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage"><canvas id="cv" width="960" height="720"></canvas></div>
+
+  <div id="bar">
+    <button id="bStart">选关</button>
+    <button id="bTurn">旋转 (Q)</button>
+    <button id="bReset">重来 (R)</button>
+    <button id="bPrev">← 上一关</button>
+    <button id="bNext">下一关 →</button>
+    <button id="bMute">静音 (M)</button>
+  </div>
+
+  <div id="legend">
+    <span><span class="k">←↑↓→</span> / <span class="k">WASD</span> 走一格</span>
+    <span><span class="k">Q</span> 房间顺时针转 90°</span>
+    <span><span class="k">R</span> 重来</span>
+    <span><span class="k">Esc</span> 选关</span>
+    <span><span class="k">M</span> 静音</span>
+  </div>
+
+  <div id="status"></div>
+
+  <div id="err">
+    <strong>无法加载游戏模块。</strong><br>
+    浏览器出于安全策略，禁止 <code>file://</code> 页面加载 ES 模块。<br>
+    解决办法（任选其一）：<br>
+    · 在本目录运行 <code>node serve.mjs</code>，然后打开它给出的网址；<br>
+    · 或用任意静态服务器，例如 <code>npx serve .</code>。
+  </div>
+</div>
+
+<!-- Levels are injected as a plain global so the module can read it without fetch(). -->
+<script src="levels.js"></script>
+<script type="module" src="game/main.mjs"></script>
+<script>
+  // If the module never boots, explain why instead of showing a black canvas.
+  setTimeout(() => {
+    if (!window.__TURN__) {
+      const e = document.getElementById('err');
+      if (e) e.style.display = 'block';
+    }
+  }, 1200);
+</script>
+</body>
+</html>

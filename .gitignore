@@ -1,0 +1,25 @@
+# --- 可再生的产物 -------------------------------------------------------
+# 这些文件由脚本从源头生成，内容完全确定。改它们没有意义，改动会在下次
+# 构建时被覆盖，所以不纳入版本控制。
+#
+# 重新生成：
+#   node build_levels.mjs   -> levels.js   (来源 levels.json)
+#   node build_single.mjs   -> TURN.html   (来源 game/*.mjs + levels.js)
+levels.js
+
+# 渲染出来的截图（test/render_shots.mjs 与 test/screen_shots.mjs 的产物）
+shots/
+
+# --- 例外 ---------------------------------------------------------------
+# TURN.html 虽然也是生成的，但它是发给玩家的交付物（双击即玩），
+# 必须能在任何一次 checkout 后直接拿到，所以强制纳入版本控制。
+!TURN.html
+
+# --- 随手产生的临时文件 -------------------------------------------------
+.edgeprof*/
+.edgeprofile*/
+_scratch/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
