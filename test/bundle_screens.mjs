@@ -121,6 +121,13 @@ pump(2);
 if (T.screenRef() !== 'play' || T.game.index !== 0) fail(`level 1 did not start (${T.screenRef()}, ${T.game.index})`);
 else console.log('  OK  level 1 starts from the select screen');
 
+// the H hint must work INSIDE the bundle — sim.mjs must actually be bundled
+press('h');
+pump(2);
+const hint = T.hintRef();
+if (!hint || !hint.startsWith('提示：')) fail(`bundle H hint broken: ${JSON.stringify(hint)}`);
+else console.log(`  OK  H hint works in the bundle (${hint})`);
+
 // clear it with the real solution
 const { solve } = await import(new URL('../sim.mjs', import.meta.url).href);
 const lv = T.levels[0];

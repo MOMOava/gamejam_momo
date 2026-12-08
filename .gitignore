@@ -1,17 +1,22 @@
 # --- 可再生的产物 -------------------------------------------------------
-# 这些文件由脚本从源头生成，内容完全确定。改它们没有意义，改动会在下次
-# 构建时被覆盖，所以不纳入版本控制。
+# 这些文件由脚本从源头生成，内容完全确定。
 #
 # 重新生成：
 #   node build_levels.mjs   -> levels.js          (来源 levels.json)
 #   node build_audio.mjs    -> game/audio_assets.mjs (来源 assets/audio/*.mp3)
 #   node build_single.mjs   -> TURN.html          (来源 game/*.mjs + 上面两个)
 #
-# 注意：build_single.mjs 会自动补齐缺失的前两个产物，所以 fresh clone 后
-# 直接跑它就能构建，不需要手动按顺序执行。
-levels.js
-game/audio_assets.mjs
-
+# 为什么仍然提交（而不是像一般项目那样忽略）：
+#   本站要作为 GitHub Pages 静态站运行。Pages 只提供文件，不运行构建，
+#   而 index.html（开发版入口）在运行时用 <script src="levels.js"> 与
+#   ES module 直接加载 game/*.mjs。缺少 levels.js / audio_assets.mjs
+#   会直接白屏。所以这两个产物必须随仓库发布。
+#
+#   它们仍是「生成文件」：不要手改，改源头后重新生成并提交。
+#
+# 注意：build_single.mjs 会自动补齐缺失的前两个产物，
+#       所以 fresh clone 后直接跑它就能完整构建。
+#
 # 渲染出来的截图（test/render_shots.mjs 与 test/screen_shots.mjs 的产物）
 shots/
 

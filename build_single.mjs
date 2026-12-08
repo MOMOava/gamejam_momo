@@ -34,6 +34,7 @@ const MODULES = [
   ['game/screens.mjs', './screens.mjs'],
   ['game/audio_assets.mjs', './audio_assets.mjs'],
   ['game/audio.mjs', './audio.mjs'],
+  ['sim.mjs', './sim.mjs'],
   ['game/main.mjs', './main.mjs'],
 ];
 
