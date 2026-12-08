@@ -21,7 +21,7 @@ import {
   isUnlocked, firstPlayable, totalStars, emptySave,
 } from './save.mjs';
 import { createAudio } from './audio.mjs';
-import { solve } from '../sim.mjs';
+import { solveTight } from '../sim.mjs';
 
 const W = 960, H = 720;
 const FONT = '"Baloo 2", "Comic Sans MS", "Segoe UI", "Microsoft YaHei", sans-serif';
@@ -267,7 +267,9 @@ function showHint() {
   g[game.player.y][game.player.x] = 'P';
   g[game.goal.y][game.goal.x] = 'G';
   try {
-    const res = solve({ grid: g.map(r => r.join('')), rot: game.rot });
+    // solveTight = fewest turns, then fewest steps — so hinted walks are the
+    // direct ones instead of free-cost detours across the room
+    const res = solveTight({ grid: g.map(r => r.join('')), rot: game.rot });
     if (res && res.path.length) {
       hintPlan = { actions: res.path, i: 0 };
       hintText = HINT_TEXT[res.path[0]] ?? '';

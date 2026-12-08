@@ -8,7 +8,7 @@
 // Run: node test/hint.mjs
 
 import fs from 'node:fs';
-import { solve } from '../sim.mjs';
+import { solve, solveTight } from '../sim.mjs';
 import {
   createGame, loadLevel, tryMove, tryTurn, tick, RULE, busy,
 } from '../game/engine.mjs';
@@ -22,12 +22,13 @@ function flush(g) {
   return guard;
 }
 
-// The same reconstruction main.mjs does for the H key.
+// The same reconstruction main.mjs does for the H key (solveTight = the
+// fewest-turns-then-fewest-steps route the hint actually reveals).
 function solveState(g) {
   const grid = g.grid.map(r => r.map(v => (v === 1 ? '#' : '.')));
   grid[g.player.y][g.player.x] = 'P';
   grid[g.goal.y][g.goal.x] = 'G';
-  return solve({ grid: grid.map(r => r.join('')), rot: g.rot });
+  return solveTight({ grid: grid.map(r => r.join('')), rot: g.rot });
 }
 
 function applyHint(g, action) {
@@ -89,6 +90,18 @@ for (let i = 0; i < levels.length; i++) {
     if (g.turns !== lv.turns) fail(`${lv.name}: won with ${g.turns} turns, min ${lv.turns}`);
     console.log(`  OK  ${lv.name}: ${res.hintCount} hints followed to the win (turns=${g.turns}, min=${lv.turns})`);
   }
+}
+
+// tightness: solveTight must keep the minimum turns while never walking more
+// than the plain solver does — that's what keeps hints from pacing/detouring
+for (let i = 0; i < levels.length; i++) {
+  const lv = levels[i];
+  const plain = solve({ grid: lv.grid, rot: lv.rot });
+  const tight = solveTight({ grid: lv.grid, rot: lv.rot });
+  const plainSteps = plain.path.length;
+  if (tight.turns !== plain.turns) fail(`${lv.name}: tight solver lost the minimum turns (${tight.turns} vs ${plain.turns})`);
+  else if (tight.steps > plainSteps) fail(`${lv.name}: tight route walks MORE than plain (${tight.steps} vs ${plainSteps})`);
+  else console.log(`  OK  ${lv.name}: tight route ${tight.turns} turns / ${tight.steps} steps (plain walked ${plainSteps})`);
 }
 
 // deviation check: take one action OFF the plan, then hints must re-plan and

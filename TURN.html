@@ -2019,6 +2019,101 @@ function solve(level) {
   return { turns: bestD, path };
 }
 
+// Lexicographic variant: fewest TURNS first, then fewest WALK steps.
+//
+// solve() treats walks as free, which is right for scoring puzzles but wrong
+// for hints: among equally-optimal routes it can pick one that paces back and
+// forth or detours through corridors that "feel" pointless. Players following
+// hints want the most direct optimal route, so the hint layer uses this
+// Dijkstra where cost = turns * 4096 + walks (4096 > any walk count a shortest
+// path can have on these boards, so the order is exactly lexicographic).
+function solveTight(level) {
+  const { orients, player, goal, walk } = parseLevel(level);
+  const H = orients[0].length, W = orients[0][0].length;
+  const at = (o, x, y) => orients[o][y][x];
+  const WALK_UNIT = 4096;
+
+  const dist = Array.from({ length: 4 }, () =>
+    Array.from({ length: H }, () => new Array(W).fill(Infinity)));
+  const prev = Array.from({ length: 4 }, () =>
+    Array.from({ length: H }, () => new Array(W).fill(null)));
+
+  // tiny binary min-heap of [cost, o, x, y]
+  const heap = [];
+  const hpush = item => {
+    heap.push(item);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heap[p][0] <= heap[i][0]) break;
+      [heap[p], heap[i]] = [heap[i], heap[p]];
+      i = p;
+    }
+  };
+  const hpop = () => {
+    const top = heap[0];
+    const last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]];
+        i = m;
+      }
+    }
+    return top;
+  };
+
+  dist[0][player[1]][player[0]] = 0;
+  hpush([0, 0, player[0], player[1]]);
+
+  let best = null, bestCost = Infinity;
+  while (heap.length) {
+    const [d, o, x, y] = hpop();
+    if (d > dist[o][y][x]) continue;           // stale heap entry
+    if (x === goal[0] && y === goal[1]) {
+      if (d < bestCost) { bestCost = d; best = [o, x, y]; }
+      continue;
+    }
+    for (const [name, [dx, dy]] of Object.entries(DIRS)) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+      if (!walk(at(o, nx, ny))) continue;
+      const nd = d + 1;
+      if (nd < dist[o][ny][nx]) {
+        dist[o][ny][nx] = nd;
+        prev[o][ny][nx] = [o, x, y, name];
+        hpush([nd, o, nx, ny]);
+      }
+    }
+    for (const [no, tok] of [[(o + 1) % 4, 'cw'], [(o + 3) % 4, 'ccw']]) {
+      const nd = d + WALK_UNIT;
+      if (walk(at(no, x, y)) && nd < dist[no][y][x]) {
+        dist[no][y][x] = nd;
+        prev[no][y][x] = [o, x, y, tok];
+        hpush([nd, no, x, y]);
+      }
+    }
+  }
+  if (!best) return null;
+
+  const path = [];
+  let cur = best;
+  while (cur) {
+    const p = prev[cur[0]][cur[2]][cur[1]];
+    if (!p) break;
+    path.push(p[3]);
+    cur = [p[0], p[1], p[2]];
+  }
+  path.reverse();
+  return { turns: Math.floor(bestCost / WALK_UNIT), steps: bestCost % WALK_UNIT, path };
+}
+
 // How many separate turning "groups" the solution uses, and how many steps
 // are walked. A good puzzle alternates: turn, walk, turn, walk.
 function shape(path) {
@@ -2304,7 +2399,9 @@ function showHint() {
   g[game.player.y][game.player.x] = 'P';
   g[game.goal.y][game.goal.x] = 'G';
   try {
-    const res = solve({ grid: g.map(r => r.join('')), rot: game.rot });
+    // solveTight = fewest turns, then fewest steps — so hinted walks are the
+    // direct ones instead of free-cost detours across the room
+    const res = solveTight({ grid: g.map(r => r.join('')), rot: game.rot });
     if (res && res.path.length) {
       hintPlan = { actions: res.path, i: 0 };
       hintText = HINT_TEXT[res.path[0]] ?? '';
