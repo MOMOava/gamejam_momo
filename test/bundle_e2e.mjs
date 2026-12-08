@@ -126,7 +126,7 @@ for (let i = 0; i < T.levels.length; i++) {
   const res = solve({ grid: lv.grid, rot: lv.rot });
   if (!res) { fail(`${lv.name}: unsolvable`); continue; }
   for (const a of res.path) {
-    press(a === 'turn' ? 'q' : KEY[a]);
+    press(a === 'cw' ? 'q' : a === 'ccw' ? 'e' : KEY[a]);
     settle();
   }
   pump(2);

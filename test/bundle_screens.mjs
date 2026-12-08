@@ -127,7 +127,7 @@ const lv = T.levels[0];
 const res = solve({ grid: lv.grid, rot: lv.rot });
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 for (const a of res.path) {
-  press(a === 'turn' ? 'q' : KEY[a]);
+  press(a === 'cw' ? 'q' : a === 'ccw' ? 'e' : KEY[a]);
   let guard = 0;
   while ((T.game.walkAnim || T.game.turnAnim) && guard++ < 200) pump(1);
 }

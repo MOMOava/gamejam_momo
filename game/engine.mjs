@@ -85,21 +85,32 @@ export function isWall(g, x, y) {
   return g.grid[y][x] === 1;
 }
 
-// Clockwise quarter turn of the rot block. Cell (x,y) -> (rx+rw-1-(y-ry), ry+(x-rx))
-export function rotateGridOnce(grid, rot) {
+// Quarter turn of the rot block. dir='cw' (default) or 'ccw'.
+// CW:  cell (x,y) -> (rx+rw-1-(y-ry), ry+(x-rx))
+// CCW: cell (x,y) -> (rx+(y-ry), ry+rw-1-(x-rx))
+export function rotateGridOnce(grid, rot, dir = 'cw') {
   const [rx, ry, rw] = rot;
   const out = grid.map(r => r.slice());
-  for (let i = 0; i < rw; i++) {
-    for (let j = 0; j < rw; j++) {
-      out[ry + i][rx + (rw - 1 - j)] = grid[ry + j][rx + i];
+  if (dir === 'ccw') {
+    for (let i = 0; i < rw; i++) {
+      for (let j = 0; j < rw; j++) {
+        out[ry + j][rx + i] = grid[ry + i][rx + (rw - 1 - j)];
+      }
+    }
+  } else {
+    for (let i = 0; i < rw; i++) {
+      for (let j = 0; j < rw; j++) {
+        out[ry + i][rx + (rw - 1 - j)] = grid[ry + j][rx + i];
+      }
     }
   }
   return out;
 }
 
-export function rotatePoint(p, rot) {
+export function rotatePoint(p, rot, dir = 'cw') {
   const [rx, ry, rw] = rot;
   if (p.x < rx || p.x > rx + rw - 1 || p.y < ry || p.y > ry + rw - 1) return { ...p };
+  if (dir === 'ccw') return { x: rx + (p.y - ry), y: ry + (rw - 1 - (p.x - rx)) };
   return { x: rx + (rw - 1 - (p.y - ry)), y: ry + (p.x - rx) };
 }
 
@@ -107,9 +118,9 @@ export function busy(g) {
   return g.walkAnim !== null || g.turnAnim !== null;
 }
 
-export function tryTurn(g) {
+export function tryTurn(g, dir = 'cw') {
   if (g.state !== 'playing' || busy(g)) return 'busy';
-  const next = rotateGridOnce(g.grid, g.rot);
+  const next = rotateGridOnce(g.grid, g.rot, dir);
   if (next[g.player.y][g.player.x] === 1) {
     g.refuseAnim = 1;
     return 'refused';
@@ -118,9 +129,9 @@ export function tryTurn(g) {
   // from where it was to where the engine just put it
   g.prevGrid = g.grid;
   g.grid = next;
-  g.goal = rotatePoint(g.goal, g.rot);
+  g.goal = rotatePoint(g.goal, g.rot, dir);
   g.turns++;
-  g.turnAnim = { t: 0 };
+  g.turnAnim = { t: 0, dir };
   checkWin(g);
   return 'ok';
 }
@@ -158,8 +169,9 @@ export function tick(g, dtMs) {
     events.push('win');
   }
   if (g.turnAnim) {
+    const dir = g.turnAnim.dir ?? 'cw';
     g.turnAnim.t += dtMs / RULE.TURN_MS;
-    if (g.turnAnim.t >= 1) { g.turnAnim = null; events.push('turn'); }
+    if (g.turnAnim.t >= 1) { g.turnAnim = null; events.push(dir === 'ccw' ? 'turnCCW' : 'turn'); }
   }
   if (g.walkAnim) {
     g.walkAnim.t += dtMs / RULE.WALK_MS;

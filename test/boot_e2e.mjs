@@ -150,7 +150,7 @@ for (let i = 0; i < T.levels.length; i++) {
   if (!res) { fail(`${lv.name}: unsolvable`); continue; }
 
   for (const action of res.path) {
-    press(action === 'turn' ? 'q' : KEYMAP[action]);
+    press(action === 'cw' ? 'q' : action === 'ccw' ? 'e' : KEYMAP[action]);
     settle();
   }
   pump(16, 2);
@@ -182,6 +182,6 @@ pump(16, 1);
 if (T.game.index === before && before < T.levels.length - 1) fail('] did not advance a level');
 else console.log('  OK  ] changes level');
 
-console.log(ok ? '\nBOOT E2E OK — the real game boots and all 12 levels are solvable via key events'
+console.log(ok ? `\nBOOT E2E OK — the real game boots and all ${T.levels.length} levels are solvable via key events`
               : '\nBOOT E2E FAILED');
 process.exit(ok ? 0 : 1);

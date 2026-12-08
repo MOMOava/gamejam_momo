@@ -1,7 +1,7 @@
 [
   {
     "name": "01 - Turn The Room",
-    "hint": "Q : turn the room 90 degrees. The room moves, you don't.",
+    "hint": "Q turns the room clockwise, E counter-clockwise. The room moves, you don't.",
     "turns": 1,
     "rot": [
       1,
@@ -24,9 +24,9 @@
     ]
   },
   {
-    "name": "02 - Twice Around",
-    "hint": "One turn is not enough. Turn, walk, turn again.",
-    "turns": 2,
+    "name": "02 - Roundabout",
+    "hint": "Sometimes one turn is all it takes — if you walk to the right spot first.",
+    "turns": 1,
     "rot": [
       1,
       1,
@@ -48,9 +48,9 @@
     ]
   },
   {
-    "name": "03 - The Third Corner",
-    "hint": "Three turns. Watch which way the gaps line up.",
-    "turns": 3,
+    "name": "03 - One Perfect Corner",
+    "hint": "A single turn. Which way you spin it is up to you.",
+    "turns": 1,
     "rot": [
       1,
       1,
@@ -73,8 +73,8 @@
   },
   {
     "name": "04 - Long Way Round",
-    "hint": "Three turns, and a long walk between each. Patience is part of the puzzle.",
-    "turns": 3,
+    "hint": "Two turns, and a long walk between them. Patience is part of the puzzle.",
+    "turns": 2,
     "rot": [
       1,
       1,
@@ -98,7 +98,7 @@
   {
     "name": "05 - Narrow Gate",
     "hint": "The only door is one cell wide, and it turns with the room.",
-    "turns": 3,
+    "turns": 2,
     "rot": [
       1,
       1,
@@ -120,9 +120,9 @@
     ]
   },
   {
-    "name": "06 - Four Doors",
-    "hint": "Four turns. Each one closes the route you just used.",
-    "turns": 4,
+    "name": "06 - Revolving Doors",
+    "hint": "The door swings both ways now.",
+    "turns": 2,
     "rot": [
       1,
       1,
@@ -146,7 +146,7 @@
   {
     "name": "07 - Two Springs",
     "hint": "The pen opens north on one facing and east on another.",
-    "turns": 4,
+    "turns": 2,
     "rot": [
       1,
       1,
@@ -168,9 +168,33 @@
     ]
   },
   {
-    "name": "08 - Five Corners",
-    "hint": "Five turns. The pen only opens for one direction at a time.",
-    "turns": 5,
+    "name": "08 - Crossroads",
+    "hint": "Two turns. Every choice opens a different door.",
+    "turns": 2,
+    "rot": [
+      1,
+      1,
+      9,
+      9
+    ],
+    "grid": [
+      "###########",
+      "#####P....#",
+      "##...######",
+      "##..#....##",
+      "#####....##",
+      "#...#####.G",
+      "#...###...#",
+      "#...##....#",
+      "#...##...##",
+      "#....#...##",
+      "###########"
+    ]
+  },
+  {
+    "name": "09 - Winding Wings",
+    "hint": "Three turns. Each wing opens for one facing only.",
+    "turns": 3,
     "rot": [
       1,
       1,
@@ -192,8 +216,128 @@
     ]
   },
   {
-    "name": "09 - Five Turning",
-    "hint": "Five turns, and the long way is the only way.",
+    "name": "10 - Turnabout Lane",
+    "hint": "Three turns, and the long way is still the only way.",
+    "turns": 3,
+    "rot": [
+      1,
+      1,
+      9,
+      9
+    ],
+    "grid": [
+      "###########",
+      "#........##",
+      "#........##",
+      "#........##",
+      "#######..##",
+      "#...P####.G",
+      "#....#...##",
+      "#....#...##",
+      "#....#...##",
+      "#....###.##",
+      "###########"
+    ]
+  },
+  {
+    "name": "11 - Shifting Gates",
+    "hint": "Three turns. The gates change with every facing.",
+    "turns": 3,
+    "rot": [
+      1,
+      1,
+      9,
+      9
+    ],
+    "grid": [
+      "###########",
+      "#.........#",
+      "#.........#",
+      "##........#",
+      "##...######",
+      "##...#....G",
+      "########.##",
+      "##...#...##",
+      "#P...#....#",
+      "#....######",
+      "###########"
+    ]
+  },
+  {
+    "name": "12 - Mirror Loop",
+    "hint": "Two ways around — only one is short.",
+    "turns": 4,
+    "rot": [
+      1,
+      1,
+      9,
+      9
+    ],
+    "grid": [
+      "###########",
+      "#....###..#",
+      "#.....#...#",
+      "#.....#..##",
+      "#######...#",
+      "#P.#..#...G",
+      "###...#...#",
+      "#..####...#",
+      "#.....#...#",
+      "#..###....#",
+      "###########"
+    ]
+  },
+  {
+    "name": "13 - Pendulum",
+    "hint": "Swing the room back and forth to thread the needle.",
+    "turns": 4,
+    "rot": [
+      1,
+      1,
+      9,
+      9
+    ],
+    "grid": [
+      "###########",
+      "#....#....#",
+      "#..#.#....#",
+      "#....#....#",
+      "#....##...#",
+      "#P..##....G",
+      "###########",
+      "#..#..#...#",
+      "#..#..#..##",
+      "#...###...#",
+      "###########"
+    ]
+  },
+  {
+    "name": "14 - The Deep End",
+    "hint": "Five turns. Nothing here can be solved by walking alone.",
+    "turns": 5,
+    "rot": [
+      1,
+      1,
+      9,
+      9
+    ],
+    "grid": [
+      "###########",
+      "#...#.....#",
+      "#...#.....#",
+      "#...#....##",
+      "#...#....##",
+      "#...P####.G",
+      "#....#..###",
+      "######.####",
+      "#....#...##",
+      "#....######",
+      "###########"
+    ]
+  },
+  {
+    "name": "15 - Corkscrew",
+    "hint": "Five turns, spiralling down to the exit.",
     "turns": 5,
     "rot": [
       1,
@@ -205,19 +349,19 @@
       "###########",
       "#.........#",
       "#.........#",
-      "#..########",
-      "#####.#...#",
-      "#...#.#...G",
-      "#..########",
-      "#P...#...##",
-      "#....#....#",
-      "#....#....#",
+      "#.#####.###",
+      "#.#P..#####",
+      "########..G",
+      "#...##.#..#",
+      "#..#...#..#",
+      "#..#..##..#",
+      "#...####..#",
       "###########"
     ]
   },
   {
-    "name": "10 - Six Turns Deep",
-    "hint": "Six turns. Nothing here can be solved by walking alone.",
+    "name": "16 - Lighthouse",
+    "hint": "Six turns. The beam sweeps; you stay put.",
     "turns": 6,
     "rot": [
       1,
@@ -227,21 +371,45 @@
     ],
     "grid": [
       "###########",
-      "#...P######",
-      "#....#...##",
-      "#....#...##",
+      "#...##....#",
+      "#.#.#.#.#.#",
+      "#...##.##.#",
+      "#.#..#..#.#",
+      "#P#.###.##G",
+      "##.##.##..#",
+      "#..#...#..#",
+      "#...###.#.#",
       "#...##...##",
-      "#...###.#.G",
-      "#####..#..#",
-      "#...#..#..#",
-      "#......#..#",
-      "#......#..#",
       "###########"
     ]
   },
   {
-    "name": "11 - Seven Gates",
-    "hint": "Seven turns. Every gate opens only once, in its own direction.",
+    "name": "17 - Windmill",
+    "hint": "Six turns. Every blade must face the right way.",
+    "turns": 6,
+    "rot": [
+      1,
+      1,
+      9,
+      9
+    ],
+    "grid": [
+      "###########",
+      "#.....#...#",
+      "#.#..#...##",
+      "##....#####",
+      "#.##..#...#",
+      "#.#.##..#.G",
+      "#.#.###...#",
+      "#.##..##.##",
+      "#.P#....###",
+      "#.#.#.##.##",
+      "###########"
+    ]
+  },
+  {
+    "name": "18 - Carousel",
+    "hint": "Seven turns. Round and round, and the path keeps narrowing.",
     "turns": 7,
     "rot": [
       1,
@@ -251,21 +419,21 @@
     ],
     "grid": [
       "###########",
-      "#.....##..#",
-      "####.#.#..#",
-      "##...#.#..#",
-      "##...#.##.#",
-      "##.P.####.G",
-      "########.##",
-      "#.....#..##",
-      "#.....##.##",
+      "#...#.#..##",
+      "#...##...##",
+      "#...##..#.#",
+      "#.P####..##",
+      "###.#.####G",
+      "##..###...#",
+      "#..#..#..##",
+      "#...####.##",
       "#.....#...#",
       "###########"
     ]
   },
   {
-    "name": "12 - The Last Turn",
-    "hint": "Eight turns. There is no shortcut.",
+    "name": "19 - Ouroboros",
+    "hint": "Eight turns. The snake bites its own tail.",
     "turns": 8,
     "rot": [
       1,
@@ -275,15 +443,39 @@
     ],
     "grid": [
       "###########",
-      "#####P....#",
-      "##...######",
-      "##..#....##",
-      "#####....##",
-      "#...#####.G",
-      "#...###...#",
-      "#...##....#",
-      "#...##...##",
-      "#....#...##",
+      "#..#...#..#",
+      "###.#..#..#",
+      "#.##.##.#.#",
+      "#..#.#.#..#",
+      "#.####.#..G",
+      "#.#...#.###",
+      "##..#.#..##",
+      "##..####.##",
+      "#..#P.#...#",
+      "###########"
+    ]
+  },
+  {
+    "name": "20 - Grand Finale",
+    "hint": "Nine turns. Everything you learned, all at once.",
+    "turns": 9,
+    "rot": [
+      1,
+      1,
+      9,
+      9
+    ],
+    "grid": [
+      "###########",
+      "#.#....#.##",
+      "#.#.###.#.#",
+      "#..#..##..#",
+      "##..#.#.#.#",
+      "###..##.#.G",
+      "#..#.##...#",
+      "##.P#.###.#",
+      "#.###.#..##",
+      "#..##..#..#",
       "###########"
     ]
   }

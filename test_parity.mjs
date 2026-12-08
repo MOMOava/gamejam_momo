@@ -24,10 +24,11 @@ function play(gridRows, rot, actions) {
   };
   let turns = 0;
   for (const a of actions) {
-    if (a === 'turn') {
+    if (a === 'cw' || a === 'ccw' || a === 'turn') {
       const ng = g.map(r => r.slice());
       for (let i = 0; i < rw; i++) for (let j = 0; j < rw; j++) {
-        ng[ry + i][rx + (rw - 1 - j)] = g[ry + j][rx + i];
+        if (a === 'ccw') ng[ry + j][rx + i] = g[ry + i][rx + (rw - 1 - j)];
+        else ng[ry + i][rx + (rw - 1 - j)] = g[ry + j][rx + i];
       }
       if (ng[player[1]][player[0]] === '#') return { ok: false, why: 'turn refused' };
       for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) g[y][x] = ng[y][x];

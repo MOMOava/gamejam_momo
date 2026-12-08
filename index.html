@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TURN — 房间绕着你转</title>
 <style>
-  :root { color-scheme: dark; }
+  :root { color-scheme: light; }
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0; min-height: 100%;
-    background: radial-gradient(circle at 50% 0%, #14202f 0%, #070a10 60%);
-    color: #e8eef8;
-    font-family: system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(circle at 50% 0%, #cfe9ff 0%, #ffeeda 65%);
+    color: #6b5140;
+    font-family: "Baloo 2", "Comic Sans MS", "Segoe UI", "Microsoft YaHei", sans-serif;
     overscroll-behavior: none;
   }
   #wrap {
@@ -22,12 +22,12 @@
   }
   #stage {
     position: relative;
-    filter: drop-shadow(0 24px 60px rgba(0, 0, 0, 0.65));
+    filter: drop-shadow(0 20px 40px rgba(180, 140, 100, 0.35));
   }
   canvas {
-    display: block; border-radius: 14px;
-    border: 1px solid #223046;
-    background: #0a0d14;
+    display: block; border-radius: 18px;
+    border: 3px solid #ffffff;
+    background: #ddf2ff;
     max-width: 100%;
   }
   #bar {
@@ -36,27 +36,27 @@
     max-width: 960px;
   }
   button {
-    background: #17212f; color: #cfd8e8;
-    border: 1px solid #2b3a52; border-radius: 8px;
-    padding: 8px 14px; font-size: 13px; font-family: inherit;
+    background: #ffffff; color: #6b5140;
+    border: 2px solid #ffd9a6; border-radius: 999px;
+    padding: 8px 16px; font-size: 13px; font-family: inherit; font-weight: 700;
     cursor: pointer; transition: background .12s, border-color .12s, transform .06s;
   }
-  button:hover { background: #1e2a3c; border-color: #3f5b80; }
+  button:hover { background: #fff4e2; border-color: #f0a63a; }
   button:active { transform: translateY(1px); }
-  button:focus-visible { outline: 2px solid #58c4ff; outline-offset: 2px; }
+  button:focus-visible { outline: 2px solid #7cc4ff; outline-offset: 2px; }
   .k {
-    display: inline-block; background: #17212f; border: 1px solid #2b3a52;
-    border-radius: 5px; padding: 2px 7px; font-size: 12px;
-    font-family: ui-monospace, Consolas, monospace; color: #9fb0c8;
+    display: inline-block; background: #fff4e2; border: 1px solid #ffd9a6;
+    border-radius: 6px; padding: 2px 7px; font-size: 12px;
+    font-family: ui-monospace, Consolas, monospace; color: #a5927f;
   }
-  #legend { font-size: 12.5px; color: #7d8ea8; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
-  #status { height: 16px; font-size: 12.5px; color: #58c4ff; }
+  #legend { font-size: 12.5px; color: #a5927f; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  #status { height: 16px; font-size: 12.5px; color: #3f97dd; }
   #err {
-    max-width: 640px; padding: 14px 16px; border-radius: 10px;
-    background: #2a1418; border: 1px solid #5c2530; color: #ffb3bf;
+    max-width: 640px; padding: 14px 16px; border-radius: 12px;
+    background: #fff0f0; border: 2px solid #f2a6a6; color: #c9566b;
     font-size: 13px; line-height: 1.6; display: none;
   }
-  #err code { background: #1a0d10; padding: 1px 5px; border-radius: 4px; color: #ffd76e; }
+  #err code { background: #ffe4e4; padding: 1px 5px; border-radius: 4px; color: #d97e35; }
 </style>
 </head>
 <body>
@@ -65,7 +65,9 @@
 
   <div id="bar">
     <button id="bStart">选关</button>
-    <button id="bTurn">旋转 (Q)</button>
+    <button id="bTurn">顺转 (Q)</button>
+    <button id="bTurnCCW">逆转 (E)</button>
+    <button id="bHint">提示 (H)</button>
     <button id="bReset">重来 (R)</button>
     <button id="bPrev">← 上一关</button>
     <button id="bNext">下一关 →</button>
@@ -75,6 +77,7 @@
   <div id="legend">
     <span><span class="k">←↑↓→</span> / <span class="k">WASD</span> 走一格</span>
     <span><span class="k">Q</span> 房间顺时针转 90°</span>
+    <span><span class="k">E</span> 房间逆时针转 90°</span>
     <span><span class="k">R</span> 重来</span>
     <span><span class="k">Esc</span> 选关</span>
     <span><span class="k">M</span> 静音</span>

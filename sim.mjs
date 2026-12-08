@@ -5,8 +5,8 @@
 //  1. Grid of '#' (wall) and '.' (floor). 'P' = player start, 'G' = goal door.
 //  2. `rot` = [x, y, w, h] names the ROTATING BLOCK (must be square).
 //     Only cells inside that block turn. Everything outside never moves.
-//  3. Turn = rotate the block 90 degrees CLOCKWISE.
-//     THE PLAYER DOES NOT TURN. The room turns around the player.
+//  3. Turn = rotate the block 90 degrees CLOCKWISE ('cw') or COUNTER-CLOCKWISE
+//     ('ccw'). THE PLAYER DOES NOT TURN. The room turns around the player.
 //  4. A turn is REFUSED if a wall would land on the player's cell.
 //  5. Walking is 4-directional, one cell per step, onto non-wall cells.
 //  6. Win = stand on the goal cell.
@@ -17,14 +17,23 @@ export const DIRS = {
   up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0],
 };
 
-export function rotateOnce(grid, rot) {
+export function rotateOnce(grid, rot, dir = 'cw') {
   const [rx, ry, rw, rh] = rot;
   if (rw !== rh) throw new Error('rotating block must be square');
   const g = grid.map(r => r.split(''));
   const out = g.map(r => r.slice());
-  for (let i = 0; i < rw; i++) {
-    for (let j = 0; j < rh; j++) {
-      out[ry + i][rx + (rw - 1 - j)] = g[ry + j][rx + i];
+  if (dir === 'ccw') {
+    // counter-clockwise: local (x,y) -> (y, rw-1-x)
+    for (let i = 0; i < rw; i++) {
+      for (let j = 0; j < rh; j++) {
+        out[ry + j][rx + i] = g[ry + i][rx + (rw - 1 - j)];
+      }
+    }
+  } else {
+    for (let i = 0; i < rw; i++) {
+      for (let j = 0; j < rh; j++) {
+        out[ry + i][rx + (rw - 1 - j)] = g[ry + j][rx + i];
+      }
     }
   }
   return out.map(r => r.join(''));
@@ -53,8 +62,9 @@ export function parseLevel(level) {
   };
 }
 
-// 0-1 BFS weighted by turns. Returns null if unsolvable, else
-// { turns, path } where path is an array of 'turn' | 'up' | 'down' | 'left' | 'right'.
+// 0-1 BFS weighted by turns, with BOTH turn directions available.
+// Returns null if unsolvable, else { turns, path } where path is an array of
+// 'cw' | 'ccw' | 'up' | 'down' | 'left' | 'right'.
 export function solve(level) {
   const { orients, player, goal, walk } = parseLevel(level);
   const H = orients[0].length, W = orients[0][0].length;
@@ -88,11 +98,13 @@ export function solve(level) {
         deque.unshift([o, nx, ny]);
       }
     }
-    const no = (o + 1) % 4;
-    if (walk(at(no, x, y)) && d + 1 < dist[no][y][x]) {
-      dist[no][y][x] = d + 1;
-      prev[no][y][x] = [o, x, y, 'turn'];
-      deque.push([no, x, y]);
+    // both turn directions cost 1; CCW from orientation o lands on o-1 (= o+3)
+    for (const [no, tok] of [[(o + 1) % 4, 'cw'], [(o + 3) % 4, 'ccw']]) {
+      if (walk(at(no, x, y)) && d + 1 < dist[no][y][x]) {
+        dist[no][y][x] = d + 1;
+        prev[no][y][x] = [o, x, y, tok];
+        deque.push([no, x, y]);
+      }
     }
   }
   if (!best) return null;
@@ -114,7 +126,7 @@ export function solve(level) {
 export function shape(path) {
   let groups = 0, steps = 0, inTurn = false;
   for (const a of path) {
-    if (a === 'turn') {
+    if (a === 'cw' || a === 'ccw' || a === 'turn') {
       if (!inTurn) { groups++; inTurn = true; }
     } else { steps++; inTurn = false; }
   }

@@ -11,7 +11,7 @@ import {
   starsFor, busy,
 } from './engine.mjs';
 import {
-  drawTitle, drawBoard, drawHud, drawWin,
+  drawTitle, drawBoard, drawHud, drawWin, winButtons,
 } from './render.mjs';
 import {
   drawLoading, drawLevelSelect, levelSelectLayout, cardAt,
@@ -21,9 +21,10 @@ import {
   isUnlocked, firstPlayable, totalStars, emptySave,
 } from './save.mjs';
 import { createAudio } from './audio.mjs';
+import { solve } from '../sim.mjs';
 
 const W = 960, H = 720;
-const FONT = 'system-ui, "Segoe UI", "Microsoft YaHei", sans-serif';
+const FONT = '"Baloo 2", "Comic Sans MS", "Segoe UI", "Microsoft YaHei", sans-serif';
 
 const canvas = document.getElementById('cv');
 const ctx = canvas.getContext('2d');
@@ -80,6 +81,7 @@ function startLevel(index) {
   const target = Math.max(0, Math.min(index, levels.length - 1));
   if (!isUnlocked(save, target)) return false;
   screen = 'play';
+  resetHint();
   loadLevel(game, target);
   game.winHoldDone = false;
   save.last = target;
@@ -194,10 +196,11 @@ function onKey(e) {
   if (k === ']') { gotoLevel(1); return; }
 
   if (k === 'r' || k === 'R') {
-    loadLevel(game, game.index);
-    audio.sfx.ui();
+    retryLevel();
     return;
   }
+
+  if (k === 'h' || k === 'H') { showHint(); return; }
 
   if (game.state === 'won') {
     if (k === 'Enter' || k === ' ') {
@@ -207,21 +210,102 @@ function onKey(e) {
     return;
   }
 
-  if (k === 'q' || k === 'Q' || k === 'e' || k === 'E') {
+  if (k === 'q' || k === 'Q') {
     audio.unlock();
-    tryTurn(game);
+    clearHintOnSuccess(tryTurn(game, 'cw'), 'cw');
+    return;
+  }
+  if (k === 'e' || k === 'E') {
+    audio.unlock();
+    clearHintOnSuccess(tryTurn(game, 'ccw'), 'ccw');
     return;
   }
   const d = KEY_TO_DIR[k];
   if (d) {
     e.preventDefault();
     audio.unlock();
-    tryMove(game, d[0], d[1]);
+    clearHintOnSuccess(tryMove(game, d[0], d[1]), DIR_NAME(d));
   }
+}
+
+// --- hint -------------------------------------------------------------------
+// "I'm stuck": re-solve the CURRENT board and reveal only the next optimal
+// action. One press = one nudge, never the whole path. Free — stars only
+// count turns, so asking for help never costs progress.
+//
+// The revealed plan is CACHED and stepped through on later presses: at a fork
+// with several equally-optimal corridors, re-solving every press could bounce
+// between symmetric "go left"/"go right" hints forever. Following one fixed
+// optimal path is always consistent. The plan dies the moment the player
+// does anything other than the hinted action.
+let hintText = null;
+let hintPlan = null;   // { actions: [...optimal path], i: revealed so far }
+
+const HINT_TEXT = {
+  cw: '提示：把房间顺时针转 90°',
+  ccw: '提示：把房间逆时针转 90°',
+  up: '提示：往上走一步',
+  down: '提示：往下走一步',
+  left: '提示：往左走一步',
+  right: '提示：往右走一步',
+};
+
+function resetHint() {
+  hintText = null;
+  hintPlan = null;
+}
+
+function showHint() {
+  if (screen !== 'play' || game.state !== 'playing' || busy(game)) return;
+  if (hintPlan && hintPlan.i < hintPlan.actions.length) {
+    hintText = HINT_TEXT[hintPlan.actions[hintPlan.i]] ?? '';
+    audio.sfx.ui();
+    return;
+  }
+  // rebuild the solver's view: 1 -> '#', plus P at the player, G at the goal
+  const g = game.grid.map(r => r.map(v => (v === 1 ? '#' : '.')));
+  g[game.player.y][game.player.x] = 'P';
+  g[game.goal.y][game.goal.x] = 'G';
+  try {
+    const res = solve({ grid: g.map(r => r.join('')), rot: game.rot });
+    if (res && res.path.length) {
+      hintPlan = { actions: res.path, i: 0 };
+      hintText = HINT_TEXT[res.path[0]] ?? '';
+    } else {
+      hintPlan = null;
+      hintText = '这条路可能已经走死了 — 按 R 重来';
+    }
+  } catch {
+    hintPlan = null;
+    hintText = '这条路可能已经走死了 — 按 R 重来';
+  }
+  audio.sfx.ui();
+}
+
+// Keep the plan alive only while the player follows it exactly.
+function clearHintOnSuccess(r, action) {
+  if (r === 'ok') {
+    hintText = null;
+    if (hintPlan && hintPlan.i < hintPlan.actions.length && hintPlan.actions[hintPlan.i] === action) {
+      hintPlan.i++;
+    } else {
+      hintPlan = null;
+    }
+  }
+  return r;
+}
+
+const DIR_NAME = d => (d[1] < 0 ? 'up' : d[1] > 0 ? 'down' : d[0] < 0 ? 'left' : 'right');
+
+function retryLevel() {
+  loadLevel(game, game.index);
+  resetHint();
+  audio.sfx.ui();
 }
 
 function advanceAfterWin() {
   if (game.state !== 'won') return;
+  resetHint();
   const wasLast = game.index >= levels.length - 1;
   if (!nextLevel(game)) {
     // finished the final level: back to the select screen, everything unlocked
@@ -265,16 +349,38 @@ canvas.addEventListener?.('click', ev => {
     return;
   }
   if (screen === 'title') { openSelect(); return; }
-  if (screen === 'play' && game.state === 'won') advanceAfterWin();
+  if (screen === 'play' && game.state === 'won') {
+    const b = winButtonAt(p.x, p.y);
+    if (b === 'next') advanceAfterWin();
+    else if (b === 'retry') retryLevel();
+    else if (b === 'exit') {
+      // the win is already recorded; just leave to the select screen
+      syncCleared();
+      save.last = game.index;
+      persist();
+      openSelect();
+    }
+    return;
+  }
 });
+
+// Hit-test a click against the win overlay's three pills.
+function winButtonAt(x, y) {
+  for (const b of winButtons(W, H)) {
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b.id;
+  }
+  return null;
+}
 
 // on-screen buttons
 function bind(id, fn) {
   const el = document.getElementById(id);
   if (el) el.addEventListener('click', () => { audio.unlock(); fn(); });
 }
-bind('bTurn', () => { if (screen === 'play' && game.state === 'playing') tryTurn(game); });
-bind('bReset', () => { if (screen === 'play') { loadLevel(game, game.index); audio.sfx.ui(); } });
+bind('bTurn', () => { if (screen === 'play' && game.state === 'playing') clearHintOnSuccess(tryTurn(game, 'cw'), 'cw'); });
+bind('bTurnCCW', () => { if (screen === 'play' && game.state === 'playing') clearHintOnSuccess(tryTurn(game, 'ccw'), 'ccw'); });
+bind('bHint', () => showHint());
+bind('bReset', () => { if (screen === 'play') retryLevel(); });
 bind('bPrev', () => { if (screen === 'play') gotoLevel(-1); });
 bind('bNext', () => { if (screen === 'play') gotoLevel(1); });
 bind('bStart', () => { if (screen === 'loading') return; openSelect(); });
@@ -341,6 +447,7 @@ function frame(now) {
   for (const ev of events) {
     if (ev === 'step') audio.sfx.step();
     else if (ev === 'turn') audio.sfx.turnRising(game.index + 1);
+    else if (ev === 'turnCCW') audio.sfx.turnFalling(game.index + 1);
     else if (ev === 'refuse') audio.sfx.refuse();
     else if (ev === 'win') playWinSound();
   }
@@ -364,7 +471,7 @@ function frame(now) {
     hudBottom: 104,
     prevGrid: game.turnAnim ? game.prevGrid : null,
   });
-  drawHud(renderRC, game, { font: FONT });
+  drawHud(renderRC, game, { font: FONT, hint: hintText });
 
   if (game.state === 'won') {
     drawWin(renderRC, game, { font: FONT, stars: starsFor(game, levels[game.index]) });
@@ -393,5 +500,6 @@ globalThis.__TURN__ = {
   screenRef: () => screen,
   forceScreen: s => { screen = s; },
   selectRef: () => ({ index: selectIndex, layout: selectLayout }),
+  hintRef: () => hintText,
   loadProgressRef: () => ({ progress: loadProgress, done: loadDone }),
 };

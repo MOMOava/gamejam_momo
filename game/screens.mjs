@@ -1,51 +1,41 @@
-// Screens beyond the board: loading, level select, and the shared pixel chrome.
-// Everything is drawn from primitives — no image assets.
+// Screens beyond the board: loading, level select, and the shared kawaii chrome.
+// Everything is drawn from discs and rounded rects — no image assets.
 
-import { PALETTE } from './render.mjs';
+import { PALETTE, fillRoundRect, drawPuffyStar, drawSkyClouds } from './render.mjs';
 
 export function px(ctx, x, y, w, h, color) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
 
-// Shared vertical gradient used by every full-screen menu.
-export function menuBackground(ctx, W, H, top = '#070a10', bottom = '#101a28') {
+// Shared sky gradient + drifting clouds used by every full-screen menu.
+export function menuBackground(ctx, W, H, time = 0, top = PALETTE.bg0, bottom = PALETTE.bg1) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, top);
   g.addColorStop(1, bottom);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
+  drawSkyClouds(ctx, W, H, time);
 }
 
-// A slowly turning square, reused as the app's visual signature.
+// A slowly turning square plate, reused as the app's visual signature.
 export function decoSquare(ctx, cx, cy, time, alpha = 0.18, size = 150) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate((time / 4200) % (Math.PI * 2));
-  ctx.strokeStyle = `rgba(88,196,255,${alpha})`;
+  ctx.strokeStyle = `rgba(124,196,255,${alpha})`;
   ctx.lineWidth = 2;
   ctx.strokeRect(-size / 2, -size / 2, size, size);
-  ctx.strokeStyle = `rgba(88,196,255,${alpha * 0.5})`;
+  ctx.strokeStyle = `rgba(124,196,255,${alpha * 0.5})`;
   const s2 = size * 1.41;
   ctx.strokeRect(-s2 / 2, -s2 / 2, s2, s2);
   ctx.restore();
 }
 
 function star(ctx, cx, cy, r, filled, alpha = 1) {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const ang = -Math.PI / 2 + (Math.PI / 5) * i;
-    const rad = i % 2 === 0 ? r : r * 0.44;
-    const x = cx + Math.cos(ang) * rad;
-    const y = cy + Math.sin(ang) * rad;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-  ctx.fillStyle = filled ? PALETTE.star : 'rgba(143,163,192,0.22)';
-  ctx.fill();
-  ctx.restore();
+  drawPuffyStar(ctx, cx, cy, r,
+    filled ? PALETTE.star : '#e8ddcc',
+    filled ? PALETTE.goalDark : '#d8cbb6', alpha);
 }
 
 // --- loading screen --------------------------------------------------------
@@ -53,8 +43,8 @@ function star(ctx, cx, cy, r, filled, alpha = 1) {
 export function drawLoading(rc, opts) {
   const { ctx, W, H } = rc;
   const { font, time, progress, label } = opts;
-  menuBackground(ctx, W, H);
-  decoSquare(ctx, W / 2, H / 2 - 40, time, 0.14, 170);
+  menuBackground(ctx, W, H, time);
+  decoSquare(ctx, W / 2, H / 2 - 40, time, 0.16, 170);
 
   ctx.textAlign = 'center';
 
@@ -62,26 +52,30 @@ export function drawLoading(rc, opts) {
   ctx.font = `700 76px ${font}`;
   ctx.fillText('TURN', W / 2, H / 2 - 20);
 
-  ctx.fillStyle = PALETTE.accent;
-  ctx.font = `15px ${font}`;
+  ctx.fillStyle = PALETTE.accentDeep;
+  ctx.font = `700 15px ${font}`;
   ctx.fillText('房间绕着你转 90° — 你不动', W / 2, H / 2 + 22);
 
-  // bar
-  const bw = 340, bh = 6;
-  const bx = (W - bw) / 2, by = H / 2 + 74;
-  px(ctx, bx, by, bw, bh, 'rgba(143,163,192,0.16)');
+  // rounded bar with a little runner dot on the leading edge
+  const bw = 340, bh = 12;
+  const bx = (W - bw) / 2, by = H / 2 + 70;
+  fillRoundRect(ctx, bx, by, bw, bh, bh / 2, 'rgba(255,255,255,0.85)');
   const fillW = Math.max(0, Math.min(1, progress)) * bw;
-  px(ctx, bx, by, fillW, bh, PALETTE.accent);
-  // a soft leading edge so the bar reads as motion, not a static block
-  if (fillW > 2) px(ctx, bx + fillW - 3, by - 2, 3, bh + 4, '#8fd9ff');
+  if (fillW > 2) fillRoundRect(ctx, bx, by, fillW, bh, bh / 2, PALETTE.accent);
+  if (fillW > 2) {
+    ctx.fillStyle = '#b9e2ff';
+    ctx.beginPath();
+    ctx.arc(bx + fillW, by + bh / 2, bh / 2 + 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   ctx.fillStyle = PALETTE.textDim;
-  ctx.font = `13px ${font}`;
-  ctx.fillText(label ?? '', W / 2, by + 30);
+  ctx.font = `600 13px ${font}`;
+  ctx.fillText(label ?? '', W / 2, by + 34);
 
-  ctx.fillStyle = 'rgba(143,163,192,0.55)';
-  ctx.font = `12px ${font}`;
-  ctx.fillText(`${Math.round(Math.min(1, progress) * 100)}%`, W / 2, by + 52);
+  ctx.fillStyle = 'rgba(165,146,127,0.7)';
+  ctx.font = `600 12px ${font}`;
+  ctx.fillText(`${Math.round(Math.min(1, progress) * 100)}%`, W / 2, by + 54);
 
   ctx.textAlign = 'left';
 }
@@ -116,9 +110,8 @@ export function levelSelectLayout(W, H, count, cols = 4) {
 export function drawLevelSelect(rc, opts) {
   const { ctx, W, H } = rc;
   const { font, time, levels, save, selected, layout, totalStarCount } = opts;
-  menuBackground(ctx, W, H);
-  // Decoration sits behind the header, well above the card grid.
-  decoSquare(ctx, W / 2, 92, time, 0.09, 78);
+  menuBackground(ctx, W, H, time);
+  decoSquare(ctx, W / 2, 92, time, 0.12, 78);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.text;
@@ -127,11 +120,11 @@ export function drawLevelSelect(rc, opts) {
 
   const clearedCount = Object.keys(save.cleared).length;
   ctx.fillStyle = PALETTE.textDim;
-  ctx.font = `14px ${font}`;
+  ctx.font = `700 14px ${font}`;
   ctx.fillText(`${clearedCount} / ${levels.length} 关通关     ★ ${totalStarCount} / ${levels.length * 3}`, W / 2, 112);
 
   // thin divider between header and grid
-  px(ctx, 60, 132, W - 120, 1, 'rgba(143,163,192,0.14)');
+  fillRoundRect(ctx, 60, 130, W - 120, 3, 1.5, 'rgba(165,146,127,0.22)');
 
   for (const card of layout.cards) {
     const lv = levels[card.index];
@@ -139,62 +132,65 @@ export function drawLevelSelect(rc, opts) {
     const cleared = !!rec;
     const unlocked = card.index === 0 || !!save.cleared[card.index - 1];
     const isSel = card.index === selected;
+    const R = 16;
 
-    // card body
-    const bg = !unlocked ? 'rgba(15,20,30,0.75)'
-      : isSel ? 'rgba(30,48,70,0.98)'
-        : 'rgba(18,26,38,0.95)';
-    px(ctx, card.x, card.y, card.w, card.h, bg);
+    // rim: selection wins, then cleared, then locked
+    const rim = !unlocked ? 'rgba(190,176,160,0.45)'
+      : isSel ? PALETTE.accent
+        : cleared ? 'rgba(240,166,58,0.75)'
+          : 'rgba(190,176,160,0.6)';
+    const body = !unlocked ? '#efe8de'
+      : isSel ? '#ffffff'
+        : cleared ? '#fff8e8'
+          : '#ffffff';
 
-    // border: selection wins, then cleared, then locked
-    ctx.lineWidth = isSel ? 2.5 : 1.5;
-    ctx.strokeStyle = isSel ? PALETTE.accent
-      : cleared ? 'rgba(232,185,74,0.55)'
-        : unlocked ? 'rgba(143,163,192,0.28)'
-          : 'rgba(143,163,192,0.12)';
-    ctx.strokeRect(card.x + 1, card.y + 1, card.w - 2, card.h - 2);
+    // soft drop shadow
+    fillRoundRect(ctx, card.x + 3, card.y + 5, card.w, card.h, R, 'rgba(210,172,128,0.35)');
+    // rim + body
+    fillRoundRect(ctx, card.x, card.y, card.w, card.h, R, rim);
+    fillRoundRect(ctx, card.x + 2.5, card.y + 2.5, card.w - 5, card.h - 5, R - 2, body);
 
     const cx = card.x + card.w / 2;
 
     if (!unlocked) {
       // padlock
       ctx.save();
-      ctx.strokeStyle = 'rgba(143,163,192,0.35)';
-      ctx.lineWidth = 2;
-      const lx = cx, ly = card.y + card.h / 2 - 6;
-      ctx.strokeRect(lx - 9, ly - 2, 18, 15);
+      ctx.strokeStyle = 'rgba(165,146,127,0.55)';
+      ctx.lineWidth = 2.5;
+      const lx = cx, ly = card.y + card.h / 2 - 8;
+      ctx.strokeRect(lx - 10, ly - 2, 20, 16);
       ctx.beginPath();
-      ctx.arc(lx, ly - 2, 7, Math.PI, 0);
+      ctx.arc(lx, ly - 2, 8, Math.PI, 0);
       ctx.stroke();
       ctx.restore();
 
-      ctx.fillStyle = 'rgba(143,163,192,0.35)';
-      ctx.font = `12px ${font}`;
+      ctx.fillStyle = 'rgba(165,146,127,0.55)';
+      ctx.font = `700 12px ${font}`;
       ctx.fillText('未解锁', cx, card.y + card.h - 16);
       continue;
     }
 
     // number
-    ctx.fillStyle = cleared ? PALETTE.goal : PALETTE.text;
+    ctx.fillStyle = cleared ? PALETTE.goalDark : PALETTE.text;
     ctx.font = `700 ${Math.round(card.h * 0.34)}px ${font}`;
     ctx.fillText(String(card.index + 1).padStart(2, '0'), cx, card.y + card.h * 0.46);
 
     // stars
-    const sr = 7;
-    const gap2 = 18;
+    const sr = 7.5;
+    const gap2 = 19;
     const sy = card.y + card.h - 40;
     for (let s = 0; s < 3; s++) {
       star(ctx, cx + (s - 1) * gap2, sy, sr, s < (rec?.stars ?? 0));
     }
 
     // minimum turns
-    ctx.fillStyle = 'rgba(143,163,192,0.6)';
-    ctx.font = `11px ${font}`;
+    ctx.fillStyle = 'rgba(165,146,127,0.75)';
+    ctx.font = `700 11px ${font}`;
     ctx.fillText(`最少 ${lv.turns} 转`, cx, card.y + card.h - 14);
   }
 
-  ctx.fillStyle = 'rgba(143,163,192,0.75)';
-  ctx.font = `13px ${font}`;
+  ctx.fillStyle = 'rgba(165,146,127,0.85)';
+  ctx.font = `700 13px ${font}`;
   ctx.fillText('方向键选择    Enter 开始    Esc 返回标题', W / 2, H - 44);
 
   ctx.textAlign = 'left';

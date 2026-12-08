@@ -9,8 +9,21 @@
 
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const read = p => fs.readFileSync(new URL('./' + p, import.meta.url), 'utf8');
+const BUILD_DIR = fileURLToPath(new URL('.', import.meta.url));
+
+// Both generated inputs are NOT committed (they are large and reproducible), so
+// a fresh checkout will not have them. Produce them BEFORE reading any module.
+function ensureGenerated(relPath, script, why) {
+  if (fs.existsSync(new URL('./' + relPath, import.meta.url))) return;
+  console.log(`${relPath} 不存在，先运行 ${script} 生成（来源：${why}）…`);
+  execFileSync(process.execPath, [script], { cwd: BUILD_DIR, stdio: 'inherit' });
+}
+
+ensureGenerated('levels.js', 'build_levels.mjs', 'levels.json');
+ensureGenerated('game/audio_assets.mjs', 'build_audio.mjs', 'assets/audio/*.mp3');
 
 // Order matters: dependencies must be defined before their consumers run.
 // (Function declarations hoist, but `const` module state does not.)
@@ -19,6 +32,7 @@ const MODULES = [
   ['game/engine.mjs', './engine.mjs'],
   ['game/render.mjs', './render.mjs'],
   ['game/screens.mjs', './screens.mjs'],
+  ['game/audio_assets.mjs', './audio_assets.mjs'],
   ['game/audio.mjs', './audio.mjs'],
   ['game/main.mjs', './main.mjs'],
 ];
@@ -64,15 +78,6 @@ for (const [path] of MODULES) {
   parts.push(`// ─────────────────────────────────────────── ${path}\n${code}`);
 }
 
-// levels.js is generated from levels.json and is NOT committed, so a fresh
-// checkout will not have it. Generate it first instead of assuming it exists.
-const levelsPath = new URL('./levels.js', import.meta.url);
-if (!fs.existsSync(levelsPath)) {
-  console.log('levels.js 不存在，先从 levels.json 生成…');
-  const { execFileSync } = await import('node:child_process');
-  const dir = fileURLToPath(new URL('.', import.meta.url));
-  execFileSync(process.execPath, ['build_levels.mjs'], { cwd: dir, stdio: 'inherit' });
-}
 const levelsJs = read('levels.js');
 const indexHtml = read('index.html');
 

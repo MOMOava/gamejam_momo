@@ -31,12 +31,36 @@ var cell := 56.0
 var origin := Vector2.ZERO
 var refused := 0.0            # brief red flash when a turn is blocked
 
+# Audio (same assets as the web build, see assets/audio/).
+var sfx_click: AudioStreamPlayer
+var sfx_win: AudioStreamPlayer
+var music: AudioStreamPlayer
+
 func _ready() -> void:
 	levels = get_node("/root/Levels").LEVELS
 	if levels.is_empty():
 		push_error("levels.json did not load")
 		return
+	_setup_audio()
 	load_level(0)
+
+func _setup_audio() -> void:
+	music = AudioStreamPlayer.new()
+	var bgm: AudioStreamMP3 = load("res://assets/audio/bgm.mp3")
+	if bgm:
+		bgm.loop = true
+		music.stream = bgm
+		music.volume_db = -9.0
+		add_child(music)
+		music.play()
+	sfx_click = AudioStreamPlayer.new()
+	sfx_click.stream = load("res://assets/audio/click.mp3")
+	sfx_click.volume_db = -4.0
+	add_child(sfx_click)
+	sfx_win = AudioStreamPlayer.new()
+	sfx_win.stream = load("res://assets/audio/win.mp3")
+	sfx_win.volume_db = -3.0
+	add_child(sfx_win)
 
 func load_level(idx: int) -> void:
 	level_index = idx
@@ -84,8 +108,9 @@ func in_bounds(p: Vector2i) -> bool:
 func is_wall(p: Vector2i) -> bool:
 	return not in_bounds(p) or grid[p.y][p.x] == 1
 
-# Rotate the `rot` block clockwise. Cell (x,y) -> (rx + rw-1-(y-ry), ry + (x-rx)).
-func rotate_grid() -> Array:
+# Rotate the `rot` block. dir=1 (clockwise): (x,y) -> (rx+rw-1-(y-ry), ry+(x-rx)).
+# dir=-1 (counter-clockwise): (x,y) -> (rx+(y-ry), ry+rw-1-(x-rx)).
+func rotate_grid(dir: int = 1) -> Array:
 	var rx: int = rot[0]
 	var ry: int = rot[1]
 	var rw: int = rot[2]
@@ -94,21 +119,26 @@ func rotate_grid() -> Array:
 		out.append(grid[y].duplicate())
 	for i in range(rw):
 		for j in range(rw):
-			out[ry + i][rx + (rw - 1 - j)] = grid[ry + j][rx + i]
+			if dir == -1:
+				out[ry + j][rx + i] = grid[ry + i][rx + (rw - 1 - j)]
+			else:
+				out[ry + i][rx + (rw - 1 - j)] = grid[ry + j][rx + i]
 	return out
 
-func rotate_point(p: Vector2i) -> Vector2i:
+func rotate_point(p: Vector2i, dir: int = 1) -> Vector2i:
 	var rx: int = rot[0]
 	var ry: int = rot[1]
 	var rw: int = rot[2]
 	if p.x < rx or p.x > rx + rw - 1 or p.y < ry or p.y > ry + rw - 1:
 		return p
+	if dir == -1:
+		return Vector2i(rx + (p.y - ry), ry + (rw - 1 - (p.x - rx)))
 	return Vector2i(rx + (rw - 1 - (p.y - ry)), ry + (p.x - rx))
 
-func try_turn() -> void:
+func try_turn(dir: int = 1) -> void:
 	if state != "playing":
 		return
-	var next: Array = rotate_grid()
+	var next: Array = rotate_grid(dir)
 	var nx: int = player.x
 	var ny: int = player.y
 	# A turn is refused if a wall would end up on the player's cell.
@@ -117,8 +147,9 @@ func try_turn() -> void:
 		queue_redraw()
 		return
 	grid = next
-	goal = rotate_point(goal)
+	goal = rotate_point(goal, dir)
 	turns_taken += 1
+	sfx_click.play()
 	queue_redraw()
 	check_win()
 
@@ -130,6 +161,7 @@ func try_move(dx: int, dy: int) -> void:
 		return
 	player = dest
 	steps_taken += 1
+	sfx_click.play()
 	queue_redraw()
 	check_win()
 
@@ -137,9 +169,11 @@ func check_win() -> void:
 	if player == goal:
 		state = "won"
 		win_timer = 0.0
+		sfx_win.play()
 		message = "CLEAR  -  %d turn(s), %d step(s)" % [turns_taken, steps_taken]
 
 func advance() -> void:
+	sfx_click.play()
 	if level_index + 1 < levels.size():
 		load_level(level_index + 1)
 	else:
@@ -149,6 +183,8 @@ func advance() -> void:
 
 func jump_level(delta_idx: int) -> void:
 	var target: int = clampi(level_index + delta_idx, 0, levels.size() - 1)
+	if target != level_index:
+		sfx_click.play()
 	load_level(target)
 
 func _input(event: InputEvent) -> void:
@@ -166,6 +202,7 @@ func _input(event: InputEvent) -> void:
 		if k == KEY_ENTER or k == KEY_SPACE:
 			advance()
 		if k == KEY_R:
+			sfx_click.play()
 			load_level(0 if state == "done" else level_index)
 		return
 	match k:
@@ -173,8 +210,11 @@ func _input(event: InputEvent) -> void:
 		KEY_RIGHT, KEY_D: try_move(1, 0)
 		KEY_UP, KEY_W: try_move(0, -1)
 		KEY_DOWN, KEY_S: try_move(0, 1)
-		KEY_Q, KEY_E: try_turn()
-		KEY_R: load_level(level_index)
+		KEY_Q: try_turn(1)
+		KEY_E: try_turn(-1)
+		KEY_R:
+			sfx_click.play()
+			load_level(level_index)
 
 func _process(delta: float) -> void:
 	if refused > 0.0:

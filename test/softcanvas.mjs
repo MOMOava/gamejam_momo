@@ -194,16 +194,28 @@ export function createCanvas(W, H) {
     },
     _disc(cx, cy, r, color) {
       const c = parseColor(color);
-      for (let y = -r; y <= r; y++)
-        for (let x = -r; x <= r; x++)
-          if (x * x + y * y <= r * r) G._blend(Math.round(cx + x), Math.round(cy + y), c, st.globalAlpha);
+      // honour the current transform (rotation/scale/translate) so rotated
+      // rounded shapes render faithfully in the shots
+      const m = st.m;
+      const fx = m[0] * cx + m[2] * cy + m[4];
+      const fy = m[1] * cx + m[3] * cy + m[5];
+      const det = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1;
+      const rr = r * det;
+      for (let y = -rr; y <= rr; y++)
+        for (let x = -rr; x <= rr; x++)
+          if (x * x + y * y <= rr * rr) G._blend(Math.round(fx + x), Math.round(fy + y), c, st.globalAlpha);
     },
     _ring(cx, cy, r, color) {
       const c = parseColor(color);
-      const steps = Math.max(24, Math.floor(r * 8));
+      const m = st.m;
+      const fx = m[0] * cx + m[2] * cy + m[4];
+      const fy = m[1] * cx + m[3] * cy + m[5];
+      const det = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1;
+      const rr = r * det;
+      const steps = Math.max(24, Math.floor(rr * 8));
       for (let i = 0; i < steps; i++) {
         const a = (i / steps) * Math.PI * 2;
-        const x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
+        const x = Math.round(fx + Math.cos(a) * rr), y = Math.round(fy + Math.sin(a) * rr);
         for (let t = -1; t <= 1; t++) G._blend(x + t, y, c, st.globalAlpha);
       }
     },

@@ -33,8 +33,8 @@ for (let i = 0; i < levels.length; i++) {
 
   // replay the proven-optimal solution through the real engine
   for (const action of res.path) {
-    if (action === 'turn') {
-      const r = tryTurn(g);
+    if (action === 'cw' || action === 'ccw') {
+      const r = tryTurn(g, action);
       if (r !== 'ok') fail(`${lv.name}: turn rejected (${r})`);
       flush(g);
     } else {
@@ -47,12 +47,13 @@ for (let i = 0; i < levels.length; i++) {
 
   const won = g.state === 'won';
   const turnsMatch = g.turns === lv.turns;
-  const stepsMatch = g.steps === res.path.filter(a => a !== 'turn').length;
+  const walkCount = res.path.filter(a => a !== 'cw' && a !== 'ccw').length;
+  const stepsMatch = g.steps === walkCount;
   const stars = starsFor(g, lv);
 
   if (!won) fail(`${lv.name}: did not reach the goal`);
   if (!turnsMatch) fail(`${lv.name}: turns ${g.turns} != ${lv.turns}`);
-  if (!stepsMatch) fail(`${lv.name}: steps ${g.steps} != ${res.path.filter(a => a !== 'turn').length}`);
+  if (!stepsMatch) fail(`${lv.name}: steps ${g.steps} != ${walkCount}`);
   if (stars !== 3) fail(`${lv.name}: optimal run should be 3 stars, got ${stars}`);
   if (!g.cleared.has(i)) fail(`${lv.name}: level not marked cleared`);
 

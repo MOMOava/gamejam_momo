@@ -7,18 +7,26 @@ import fs from 'node:fs';
 const json = JSON.parse(fs.readFileSync(new URL('./levels.json', import.meta.url), 'utf8'));
 
 const ZH = {
-  '01 - Turn The Room': 'Q：整间房顺时针转 90°。房间在动，你不动。',
-  '02 - Twice Around': '一次不够。转，走，再转。',
-  '03 - The Third Corner': '三次。注意缺口转到哪个方向。',
-  '04 - Long Way Round': '三次，而且每次之间都要走很远。耐心也是谜题的一部分。',
+  '01 - Turn The Room': 'Q：整间房顺时针转 90°，E 是逆时针。房间在动，你不动。',
+  '02 - Roundabout': '有时候一次就够——但你要先走到对的位置。',
+  '03 - One Perfect Corner': '一个完美的转角。往哪边转由你决定。',
+  '04 - Long Way Round': '两次，而且转与转之间要走很远。耐心也是谜题的一部分。',
   '05 - Narrow Gate': '唯一的门只有一格宽，而且它会跟着房间转。',
-  '06 - Four Doors': '四次。每转一次，你刚走过的那条路就关了。',
+  '06 - Revolving Doors': '这扇门现在两个方向都能转了。',
   '07 - Two Springs': '围栏有一种朝向朝北开，另一种朝向朝东开。',
-  '08 - Five Corners': '五次。围栏每次只朝一个方向开口。',
-  '09 - Five Turning': '五次，而且绕远路是唯一的路。',
-  '10 - Six Turns Deep': '六次。这一关不能靠走路解决。',
-  '11 - Seven Gates': '七次。每道门只在它自己的方向开一次。',
-  '12 - The Last Turn': '八次。没有捷径。',
+  '08 - Crossroads': '两次。每个选择都通向不同的门。',
+  '09 - Winding Wings': '三次。每个侧翼只朝一个方向打开。',
+  '10 - Turnabout Lane': '三次，绕远路依然是唯一的路。',
+  '11 - Shifting Gates': '三次。每转一次，门就换一个方向。',
+  '12 - Mirror Loop': '两条路都通——只有一条短。',
+  '13 - Pendulum': '来回摆动房间，才能穿针引线。',
+  '14 - The Deep End': '五次。这一关不能靠走路解决。',
+  '15 - Corkscrew': '五次，螺旋着拧到出口。',
+  '16 - Lighthouse': '六次。光束在扫，你站在原地。',
+  '17 - Windmill': '六次。每片风叶都要转到正确的朝向。',
+  '18 - Carousel': '七次。转了一圈又一圈，路越走越窄。',
+  '19 - Ouroboros': '八次。衔尾蛇咬住了自己的尾巴。',
+  '20 - Grand Finale': '九次。你学到的一切，同时用上。',
 };
 
 const payload = json.map(lv => ({

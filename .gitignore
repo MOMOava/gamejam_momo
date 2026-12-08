@@ -3,9 +3,14 @@
 # 构建时被覆盖，所以不纳入版本控制。
 #
 # 重新生成：
-#   node build_levels.mjs   -> levels.js   (来源 levels.json)
-#   node build_single.mjs   -> TURN.html   (来源 game/*.mjs + levels.js)
+#   node build_levels.mjs   -> levels.js          (来源 levels.json)
+#   node build_audio.mjs    -> game/audio_assets.mjs (来源 assets/audio/*.mp3)
+#   node build_single.mjs   -> TURN.html          (来源 game/*.mjs + 上面两个)
+#
+# 注意：build_single.mjs 会自动补齐缺失的前两个产物，所以 fresh clone 后
+# 直接跑它就能构建，不需要手动按顺序执行。
 levels.js
+game/audio_assets.mjs
 
 # 渲染出来的截图（test/render_shots.mjs 与 test/screen_shots.mjs 的产物）
 shots/
@@ -23,3 +28,13 @@ _scratch/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# --- 分享 / 打包产物 ----------------------------------------------------
+# Trae 等工具生成的分享压缩包，体积大且可重新导出。
+.trae-html-share-packages/
+
+# --- 关卡搜索的中间结果 ------------------------------------------------
+# search_*.mjs 的临时输出；真正的关卡数据在 levels.json 里。
+*_candidates.json
+hard_candidates.json
+

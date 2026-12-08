@@ -99,7 +99,7 @@ function winLevel(i) {
   pump(2);
   const lv = T.levels[i];
   const res = solve({ grid: lv.grid, rot: lv.rot });
-  for (const a of res.path) { press(a === 'turn' ? 'q' : KEY[a]); settle(); }
+  for (const a of res.path) { press(a === 'cw' ? 'q' : a === 'ccw' ? 'e' : KEY[a]); settle(); }
   pump(1);
   return lv;
 }
@@ -203,6 +203,59 @@ pump(200);                        // ~3.2s, well past the 1.5s hold
 if (g.index !== idxF) fail(`overlay auto-advanced without input (index ${g.index})`);
 else if (g.state !== 'won') fail(`should still be showing the win overlay, got '${g.state}'`);
 else console.log('  OK  overlay stays until the player presses Enter');
+
+// ---- Case G: R on the overlay retries the level ---------------------------
+console.log('\n=== G: R on the overlay retries the level ===');
+press('r');
+pump(2);
+g = T.game;
+if (T.screenRef() !== 'play' || g.state !== 'playing') {
+  fail(`R should retry the level (screen=${T.screenRef()}, state=${g.state})`);
+} else if (g.index !== idxF) {
+  fail(`R should stay on level ${idxF}, got ${g.index}`);
+} else if (g.turns !== 0 || g.steps !== 0) {
+  fail(`retry should reset counters (turns=${g.turns} steps=${g.steps})`);
+} else {
+  console.log(`  OK  R retries level ${idxF} from its start`);
+}
+
+// ---- Case H: Escape on the overlay exits to the level select --------------
+console.log('\n=== H: Escape on the overlay exits to the level select ===');
+winLevel(idxF);                    // bring the win overlay back
+press('Escape');
+pump(2);
+if (T.screenRef() !== 'select') {
+  fail(`Escape should exit to the select screen, got '${T.screenRef()}'`);
+} else {
+  console.log(`  OK  Escape exits level ${idxF} to the select screen`);
+}
+
+// ---- Case I: the H hint works on EVERY level -------------------------------
+console.log('\n=== I: H hint available on every level ===');
+{
+  let hintFails = 0;
+  for (let i = 0; i < T.levels.length; i++) {
+    T.startLevel(i);
+    pump(2);
+    if (process.env.HINT_DEBUG) {
+      const gg = T.game;
+      console.log(`  DBG level ${i}: screen=${T.screenRef()} state=${gg.state} player=${JSON.stringify(gg.player)} hint=${JSON.stringify(T.hintRef())}`);
+    }    if (T.hintRef() !== null) { fail(`level ${i + 1}: stale hint carried over from a previous level`); hintFails++; continue; }
+    press('h');
+    pump(2);
+    const h = T.hintRef();
+    if (!h || !h.startsWith('提示：')) {
+      fail(`level ${i + 1}: H press produced no hint (got ${JSON.stringify(h)})`);
+      hintFails++;
+    } else {
+      // the hint must be one of the six actions, never the dead-end message
+      if (h.includes('走死')) { fail(`level ${i + 1}: dead-end hint on a solvable level`); hintFails++; }
+    }
+    if (T.screenRef() !== 'play') { fail(`level ${i + 1}: H broke the play screen`); break; }
+  }
+  if (!hintFails) console.log(`  OK  all ${T.levels.length} levels show a next-step hint on H`);
+  press('Escape'); pump(2);
+}
 
 console.log(ok ? '\nWIN FLOW OK' : '\nWIN FLOW FAILED');
 process.exit(ok ? 0 : 1);
