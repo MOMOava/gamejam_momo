@@ -139,16 +139,16 @@ node serve.mjs          # 打开它给出的 http://127.0.0.1:7420/
 
 ---
 
-## Godot 版
+## 关于 Godot 版（已移除）
 
-同一套规则的 GDScript 实现，工程在根目录（`project.godot`，Godot 4.x，`gl_compatibility`）。
+这个项目早期曾有一份 GDScript 实现，但**它从未在 Godot 里运行过**——开发环境装不上
+Godot，无法验证；而且功能停留在最基础的玩法，缺少载入画面、选关、星级、存档与动画，
+远落后于网页版。
 
-1. Godot 4 启动器 → 导入 → 选 `project.godot`
-2. 按 `F5`
+两份实现并存只会造成「哪份才是最新的」混乱，已于 2026-12-08 移除。
 
-全部逻辑在 `game.gd`（程序化绘制，无图片资源），关卡读 `levels.json`，与网页版**共用同一份数据**。音频读 `assets/audio/`（Godot 打开工程时会自动导入 MP3）。
-
-> ⚠️ **Godot 版未经实机验证**。本机装不到 Godot 且网络受限，我只能做静态结构检查（缩进、语句合并、括号配对）和 JSON 合法性校验。它的规则与网页版同源，但请你在 Godot 里跑一次确认。
+**现在的 `TURN.html` 是原生 JavaScript + Canvas 手写的**，不是 Godot 导出产物。
+如果需要找回旧的 Godot 代码，去 git 历史里查（提交 `bd06af6` 之前）。
 
 ---
 
@@ -172,9 +172,6 @@ serve.mjs              本地静态服务器
 build_levels.mjs       json -> js
 build_audio.mjs        mp3 -> base64 资源模块
 build_single.mjs       模块 -> 单文件
-
-game.gd                Godot 版实现
-project.godot          Godot 工程
 ```
 
 ---
@@ -230,7 +227,7 @@ node test/bundle_e2e.mjs      # 同上，验证单文件 TURN.html 能独立运�
 node test/screens_e2e.mjs     # 载入画面、选关、解锁、星级、存档迁移、点击
 node test/bundle_screens.mjs  # 单文件版里的载入与选关同样可用
 node test/win_flow.mjs        # 过关弹窗行为（Enter 下一关 / R 重试 / Esc 退出，不重复刷新、不跳关）
-node check_godot.mjs          # GDScript 结构 + levels.json 合法性
+node check_levels.mjs         # levels.json 结构合法性（尺寸/主角/目标/rot 越界）
 node test/render_shots.mjs    # 软件渲染游戏画面到 shots/
 node test/screen_shots.mjs    # 软件渲染载入/选关画面到 shots/
 node build_levels.mjs --check # levels.js 是否与 json 同步
@@ -254,7 +251,7 @@ GODOT STATIC CHECK OK
 
 - 网页版：**逻辑层被真实执行验证**——模拟浏览器里启动真实 `main.mjs`，用真实按键事件打穿全部关卡，包括单文件版本。
 - 画面：用自写的软件 canvas 执行真实渲染代码并输出 PNG（见 `shots/`）。这个桩支持旋转、裁剪、透明度，但**文字以方块代替**（无法在 Node 里做字体光栅化），所以截图里的文字是占位方块，真实浏览器正常。
-- Godot 版：只有静态检查，**没有实机运行**。
+- 未覆盖：真实浏览器里的表现（沙箱阻止了无头浏览器的 IPC）。逻辑层与渲染层都单独验证过，但**「在真实浏览器中打开」这一步依赖你手动确认**。
 
 ---
 

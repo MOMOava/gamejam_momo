@@ -1,5 +1,6 @@
-// Core rules + solver for the TURN graybox.
-// Shared by every script here and mirrored by game.gd. Keep the three in sync.
+// Core rules + solver for TURN.
+// This is the reference implementation: game/engine.mjs mirrors these rules for
+// the running game, and every tool here imports from this file.
 //
 // RULES
 //  1. Grid of '#' (wall) and '.' (floor). 'P' = player start, 'G' = goal door.
