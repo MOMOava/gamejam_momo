@@ -52,11 +52,51 @@
   #legend { font-size: 12.5px; color: #a5927f; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
   #status { height: 16px; font-size: 12.5px; color: #3f97dd; }
 #err code { background: #ffe4e4; padding: 1px 5px; border-radius: 4px; color: #d97e35; }
+
+  /* --- 触屏方向盘 ---------------------------------------------------------
+     纯 CSS 十字布局。默认隐藏，只在触摸设备或窄屏显示，
+     桌面端保持原样、不多出按钮。 */
+  #dpad {
+    display: none;
+    grid-template-columns: repeat(3, 62px);
+    grid-template-rows: repeat(3, 62px);
+    gap: 6px;
+    justify-content: center;
+    margin: 4px auto 6px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  #dpad button {
+    width: 62px; height: 62px; padding: 0;
+    font-size: 22px; line-height: 1;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #dpad button.pressed { background: #f0a63a; border-color: #d98a1e; color: #fff; }
+  #dpad .d-up    { grid-area: 1 / 2; }
+  #dpad .d-left  { grid-area: 2 / 1; }
+  #dpad .d-down  { grid-area: 3 / 2; }
+  #dpad .d-right { grid-area: 2 / 3; }
+
+  @media (pointer: coarse), (max-width: 720px) {
+    #dpad { display: grid; }
+    #bar { gap: 6px; }
+    #bar button { padding: 9px 12px; font-size: 13px; }
+  }
 </style>
 </head>
 <body>
 <div id="wrap">
   <div id="stage"><canvas id="cv" width="960" height="720"></canvas></div>
+
+  <div id="dpad" aria-label="方向键">
+    <button class="d-up"    id="bUp"    aria-label="上">▲</button>
+    <button class="d-left"  id="bLeft"  aria-label="左">◀</button>
+    <button class="d-down"  id="bDown"  aria-label="下">▼</button>
+    <button class="d-right" id="bRight" aria-label="右">▶</button>
+  </div>
 
   <div id="bar">
     <button id="bStart">选关</button>
@@ -2525,6 +2565,63 @@ bind('bMute', () => {
   persist();
   setStatus(m ? '已静音' : '声音开');
 });
+
+// --- 触屏方向盘 -------------------------------------------------------------
+// 点击走一步；按住 350ms 后开始每 130ms 连续走一步，方便长距离移动。
+// 用 pointerdown/pointerup 而不是 click，避免移动端 300ms 点击延迟，
+// 也才能在按住时持续触发。
+const DIR_BUTTONS = [
+  ['bUp', 0, -1],
+  ['bDown', 0, 1],
+  ['bLeft', -1, 0],
+  ['bRight', 1, 0],
+];
+
+const HOLD_DELAY_MS = 350;   // 按住多久后开始连发
+const HOLD_REPEAT_MS = 130;  // 连发间隔
+
+function bindDirButton(id, dx, dy) {
+  const el = document.getElementById(id);
+  if (!el) return;
+
+  let holdTimer = null;
+  let repeatTimer = null;
+
+  const step = () => {
+    if (screen !== 'play') return;
+    if (game.state !== 'playing') return;
+    audio.unlock();
+    clearHintOnSuccess(tryMove(game, dx, dy), DIR_NAME([dx, dy]));
+  };
+
+  const stop = () => {
+    clearTimeout(holdTimer);
+    clearInterval(repeatTimer);
+    holdTimer = null;
+    repeatTimer = null;
+    el.classList.remove('pressed');
+  };
+
+  el.addEventListener('pointerdown', ev => {
+    ev.preventDefault();
+    el.classList.add('pressed');
+    step();                                  // 立即走第一步
+    holdTimer = setTimeout(() => {           // 按住后开始连发
+      if (screen !== 'play' || game.state !== 'playing') { stop(); return; }
+      repeatTimer = setInterval(step, HOLD_REPEAT_MS);
+    }, HOLD_DELAY_MS);
+  });
+
+  // 松开、移出、取消都要停，否则会一直走
+  el.addEventListener('pointerup', stop);
+  el.addEventListener('pointerleave', stop);
+  el.addEventListener('pointercancel', stop);
+
+  // 触屏上有些浏览器仍会派发 click；挡掉避免重复走一格
+  el.addEventListener('click', ev => ev.preventDefault());
+}
+
+for (const [id, dx, dy] of DIR_BUTTONS) bindDirButton(id, dx, dy);
 
 function setStatus(text) {
   const el = document.getElementById('status');

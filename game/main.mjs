@@ -394,6 +394,63 @@ bind('bMute', () => {
   setStatus(m ? '已静音' : '声音开');
 });
 
+// --- 触屏方向盘 -------------------------------------------------------------
+// 点击走一步；按住 350ms 后开始每 130ms 连续走一步，方便长距离移动。
+// 用 pointerdown/pointerup 而不是 click，避免移动端 300ms 点击延迟，
+// 也才能在按住时持续触发。
+const DIR_BUTTONS = [
+  ['bUp', 0, -1],
+  ['bDown', 0, 1],
+  ['bLeft', -1, 0],
+  ['bRight', 1, 0],
+];
+
+const HOLD_DELAY_MS = 350;   // 按住多久后开始连发
+const HOLD_REPEAT_MS = 130;  // 连发间隔
+
+function bindDirButton(id, dx, dy) {
+  const el = document.getElementById(id);
+  if (!el) return;
+
+  let holdTimer = null;
+  let repeatTimer = null;
+
+  const step = () => {
+    if (screen !== 'play') return;
+    if (game.state !== 'playing') return;
+    audio.unlock();
+    clearHintOnSuccess(tryMove(game, dx, dy), DIR_NAME([dx, dy]));
+  };
+
+  const stop = () => {
+    clearTimeout(holdTimer);
+    clearInterval(repeatTimer);
+    holdTimer = null;
+    repeatTimer = null;
+    el.classList.remove('pressed');
+  };
+
+  el.addEventListener('pointerdown', ev => {
+    ev.preventDefault();
+    el.classList.add('pressed');
+    step();                                  // 立即走第一步
+    holdTimer = setTimeout(() => {           // 按住后开始连发
+      if (screen !== 'play' || game.state !== 'playing') { stop(); return; }
+      repeatTimer = setInterval(step, HOLD_REPEAT_MS);
+    }, HOLD_DELAY_MS);
+  });
+
+  // 松开、移出、取消都要停，否则会一直走
+  el.addEventListener('pointerup', stop);
+  el.addEventListener('pointerleave', stop);
+  el.addEventListener('pointercancel', stop);
+
+  // 触屏上有些浏览器仍会派发 click；挡掉避免重复走一格
+  el.addEventListener('click', ev => ev.preventDefault());
+}
+
+for (const [id, dx, dy] of DIR_BUTTONS) bindDirButton(id, dx, dy);
+
 function setStatus(text) {
   const el = document.getElementById('status');
   if (el) {
